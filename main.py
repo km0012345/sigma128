@@ -1,26 +1,22 @@
-"""Sigma(X), sum of positive divisors, for up to 128 X below 2^62.
+"""Sigma(X) for up to 128 integers below 2^62.
 
-One gcd against the primorial of the primes below 1000 strips small
-factors; exact square checks, deterministic Miller-Rabin for 64-bit
-integers (Sinclair's bases) and Pollard-Brent rho factor the rest.
-Reads /input/<id>.in, writes /output/<id>.out (stdin/stdout locally).
+Primorial gcd strips factors below 1000; square checks, deterministic
+Miller-Rabin (Sinclair bases, exact below 2^64) and Pollard-Brent rho
+factor the rest. Reads /input/<id>.in, writes /output/<id>.out.
 """
 import os
 import sys
 from math import gcd, isqrt, prod
 
-# Primes below 1000 and their product, for batch trial division.
 _sieve = bytearray(1000)
 PRIMES = []
-for _i in range(2, 1000):
-    if not _sieve[_i]:
-        PRIMES.append(_i)
-        _sieve[_i * _i:: _i] = b"\1" * len(_sieve[_i * _i:: _i])
+for i in range(2, 1000):
+    if not _sieve[i]:
+        PRIMES.append(i)
+        _sieve[i * i::i] = b"\1" * len(_sieve[i * i::i])
 PRIMORIAL = prod(PRIMES)
 
-
 def is_prime(n):
-    """Exact primality for n < 2^64 (n has no factor below 1000)."""
     d = n - 1
     s = (d & -d).bit_length() - 1
     d >>= s
@@ -39,9 +35,8 @@ def is_prime(n):
             return False
     return True
 
-
 def rho(n):
-    """A nontrivial factor of composite n, by Pollard-Brent search."""
+    """A nontrivial factor of composite n (Pollard-Brent)."""
     c = 1
     while True:
         y = x = ys = 2
@@ -66,11 +61,9 @@ def rho(n):
                 g = gcd(x - ys, n)
         if g < n:
             return g
-        c += 1  # this polynomial cycled whole; try another constant
-
+        c += 1
 
 def factor(n, factors):
-    """Factor n (coprime to primes below 1000) into the dict."""
     stack = [(n, 1)]
     while stack:
         n, mult = stack.pop()
@@ -85,7 +78,6 @@ def factor(n, factors):
             d = rho(n)
             stack.append((d, mult))
             stack.append((n // d, mult))
-
 
 def sigma(x):
     factors = {}
@@ -109,7 +101,6 @@ def sigma(x):
         result *= (p ** (exponent + 1) - 1) // (p - 1)
     return result
 
-
 def main():
     in_dir = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
     try:
@@ -127,8 +118,8 @@ def main():
     answers = []
     for x in numbers[1:1 + numbers[0]] if numbers else []:
         if x not in cache:
-            cache[x] = sigma(x)
-        answers.append(str(cache[x]))
+            cache[x] = str(sigma(x))
+        answers.append(cache[x])
     text = "\n".join(answers) + "\n" if answers else ""
     if names:
         out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
@@ -137,7 +128,6 @@ def main():
             handle.write(text)
     else:
         sys.stdout.write(text)
-
 
 if __name__ == "__main__":
     main()
